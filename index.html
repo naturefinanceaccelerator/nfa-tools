@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFA toolbox</title>
+<meta name="description" content="Maps and tools built by the Nature Finance Accelerator for measuring nature in Switzerland.">
+<meta name="robots" content="noindex, nofollow"><!-- remove once the page may be found by search engines -->
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<link rel="apple-touch-icon" href="assets/img/favicon.png">
+<link rel="stylesheet" href="assets/css/toolbox.css">
+</head>
+<body>
+
+<nav class="topbar">
+  <a class="brand" href="index.html"><img src="assets/img/logo-nfa-ink.png" alt="Nature Finance Accelerator"><span>Toolbox</span></a>
+  <a class="ext" href="https://nfa.ch">nfa.ch ↗</a>
+</nav>
+
+<main class="wrap">
+  <section class="intro">
+    <h1>Maps and tools for nature projects</h1>
+    <p>What NFA has built so far for measuring nature in Switzerland. Each entry states how far it is. Entries marked not public are under development.</p>
+    <ul class="counts" id="counts"></ul>
+  </section>
+
+  <section class="filters" aria-label="Filters">
+    <div class="row" id="types"></div>
+    <div class="row" id="access"></div>
+  </section>
+
+  <section class="grid" id="grid" aria-live="polite"></section>
+</main>
+
+<footer>
+  <div class="wrap">NFA Foundation (Nature Finance Accelerator) · Contact: <a href="mailto:matthias.haeni@nfa.ch">matthias.haeni@nfa.ch</a> · Entries marked draft, example data or under development are working versions.</div>
+</footer>
+
+<script src="tools.js"></script>
+<script>
+(function () {
+  var tools = window.NFA_TOOLS || [];
+  var state = { type: "All", access: "All" };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var count = function (key, value) { return tools.filter(function (t) { return t[key] === value; }).length; };
+  var unique = function (key) { return tools.map(function (t) { return t[key]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }); };
+  var plural = { Map: "Maps", Tool: "Tools", Display: "Displays", Register: "Registers", "Project record": "Project records" };
+
+  document.getElementById("counts").innerHTML =
+    "<li>" + tools.length + " entries</li><li>" + count("access", "Open") + " open</li><li>" + count("access", "Not public") + " not public</li>";
+
+  function chips(el, key, values, label) {
+    el.innerHTML = ['All'].concat(values).map(function (v) {
+      var text = v === "All" ? label : (plural[v] || v);
+      var n = v === "All" ? "" : " <small>" + count(key, v) + "</small>";
+      return '<button class="chip" type="button" data-key="' + key + '" data-value="' + esc(v) + '" aria-pressed="' + (state[key] === v) + '">' + esc(text) + n + "</button>";
+    }).join("");
+  }
+
+  function date(iso) {
+    if (!iso) return "";
+    var d = new Date(iso + "T12:00:00");
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  }
+
+  function draw() {
+    chips(document.getElementById("types"), "type", unique("type"), "All types");
+    chips(document.getElementById("access"), "access", unique("access"), "Any access");
+    var shown = tools.filter(function (t) {
+      return (state.type === "All" || t.type === state.type) && (state.access === "All" || t.access === state.access);
+    });
+    document.getElementById("grid").innerHTML = shown.length ? shown.map(function (t) {
+      var no = ("0" + (tools.indexOf(t) + 1)).slice(-2);
+      var open = t.access === "Open";
+      var pic = t.thumb ? '<img src="' + esc(t.thumb) + '" alt="" loading="lazy">' : '<span class="soon">Not public, under development</span>';
+      var tag = '<span class="type">' + esc(t.type) + "</span>";
+      var thumb = open
+        ? '<a class="thumb" href="' + esc(t.url) + '" tabindex="-1" aria-hidden="true">' + pic + tag + "</a>"
+        : '<div class="thumb' + (t.thumb ? "" : " plain") + '">' + pic + tag + "</div>";
+      var meta = "<li><b>" + (open ? "Open" : "Not public") + "</b></li>" +
+        (t.scope ? "<li>" + esc(t.scope) + "</li>" : "") + (t.updated ? "<li>Updated " + date(t.updated) + "</li>" : "");
+      var foot = open
+        ? '<div class="card-foot"><a class="open" href="' + esc(t.url) + '">Open ' + esc(t.type === "Project record" ? "record" : t.type.toLowerCase()) + " →</a>" +
+          (t.repo ? '<a class="repo" href="' + esc(t.repo) + '">Repository</a>' : "") + "</div>"
+        : '';
+      return '<article class="card">' +
+        '<div class="card-head"><span>Entry ' + no + '</span><span class="status s-' + t.status.toLowerCase().replace(/\s+/g, "-") + '">' + esc(t.status) + "</span></div>" +
+        thumb +
+        '<div class="card-body"><h2>' + esc(t.title) + "</h2><p>" + esc(t.text) + '</p><ul class="meta">' + meta + "</ul></div>" +
+        foot + "</article>";
+    }).join("") : '<p class="empty">No entry matches these filters.</p>';
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".chip");
+    if (!b) return;
+    state[b.dataset.key] = b.dataset.value;
+    draw();
+  });
+  draw();
+})();
+</script>
+</body>
+</html>
