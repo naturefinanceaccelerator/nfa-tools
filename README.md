@@ -68,7 +68,7 @@ This repository is public. Put nothing into `tools.js` or `assets/thumbs/` that 
 
 ## Contact
 
-NFA Foundation (Nature Finance Accelerator) · matthias.haeni@nfa.ch
+NFA Foundation (Nature Finance Accelerator) · info@nfa.ch
 
 ## Licences
 
